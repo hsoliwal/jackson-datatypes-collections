@@ -217,6 +217,10 @@ else
       jarUrl="https://repo.maven.apache.org/maven2/io/takari/maven-wrapper/0.5.6/maven-wrapper-0.5.6.jar"
     fi
     while IFS="=" read key value || [ -n "${key-}${value-}" ]; do
+      # Accept padding around '=' without joining distinct words in a key.
+      key=${key#"${key%%[![:blank:]]*}"}
+      key=${key%"${key##*[![:blank:]]}"}
+      value=${value#"${value%%[![:blank:]]*}"}
       case "$key" in (wrapperUrl) jarUrl=$(printf '%s' "$value" | tr -d '\r'); break ;;
       esac
     done < "$BASE_DIR/.mvn/wrapper/maven-wrapper.properties"

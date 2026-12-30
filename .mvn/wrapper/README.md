@@ -9,3 +9,14 @@ select another interpreter, for example `sh .mvn/wrapper/test-properties.sh bash
 The test uses a temporary project and local substitutes for wget and Java. It checks
 LF, CRLF, a final property without a newline, duplicate keys, fallback configuration
 and argument forwarding. No Maven distribution or network connection is required.
+
+## Spaces around the equals sign
+
+The Unix wrapper also accepts spaces and tabs before a key and on either side
+of `=`, so `wrapperUrl = file:///build/wrapper.jar` works. A space inside a key
+still makes it a different name. The tests above exercise these cases with
+both line endings and a final line without a newline.
+
+This follows the key formatting change in
+[Apache Maven Wrapper #417](https://github.com/apache/maven-wrapper/pull/417).
+The wrapper keeps its existing version and handling of escapes and duplicate keys.

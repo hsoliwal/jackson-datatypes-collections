@@ -67,5 +67,13 @@ printf 'ignored=true' > "$props"
 check fallback missing
 : > "$props"
 check fallback empty
+# Editors may pad keys or insert blanks around the equals sign.
+for ending in '\n' '\r\n' ''; do
+  printf '\twrapperUrl \t=\t %s%b' "$url" "$ending" > "$props"
+  check configured padded-url
+done
+# A blank inside the name must not turn an unrelated property into an override.
+printf 'wrapper Url=%s\n' "$url" > "$props"
+check fallback split-key
 [ "$errors" = 0 ] || exit 1
 echo "PASS $total wrapper property cases"
