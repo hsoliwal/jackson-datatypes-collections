@@ -199,6 +199,24 @@ if [ -z "$BASE_DIR" ]; then
   exit 1;
 fi
 
+# Decode punctuation escaped by java.util.Properties.store in a URL value.
+# Consume each escape once so a literal backslash cannot start another escape.
+unescape_url() {
+  rest=$1
+  while [ "${rest#*\\}" != "$rest" ]; do
+    printf '%s' "${rest%%\\*}"
+    rest=${rest#*\\}
+    case "$rest" in
+    ':'*|'='*|'!'*|'#'*|'\'*)
+      printf '%s' "${rest%"${rest#?}"}"
+      rest=${rest#?}
+      ;;
+    *) printf '%s' '\' ;;
+    esac
+  done
+  printf '%s' "$rest"
+}
+
 ##########################################################################################
 # Extension to allow automatically downloading the maven-wrapper.jar from Maven-central
 # This allows using the maven wrapper in projects that prohibit checking in binary data.
@@ -216,12 +234,21 @@ else
     else
       jarUrl="https://repo.maven.apache.org/maven2/io/takari/maven-wrapper/0.5.6/maven-wrapper-0.5.6.jar"
     fi
-    while IFS="=" read key value || [ -n "${key-}${value-}" ]; do
+    while IFS= read -r record || [ -n "${record-}" ]; do
+      # Split at the first separator. A final equals sign can be part of the URL.
+      key=${record%%=*}
+      value=${record#"$key"}
+      value=${value#=}
       # Accept padding around '=' without joining distinct words in a key.
       key=${key#"${key%%[![:blank:]]*}"}
       key=${key%"${key##*[![:blank:]]}"}
       value=${value#"${value%%[![:blank:]]*}"}
-      case "$key" in (wrapperUrl) jarUrl=$(printf '%s' "$value" | tr -d '\r'); break ;;
+      case "$key" in
+      wrapperUrl)
+        jarUrl=$(printf '%s' "$value" | tr -d '\r')
+        jarUrl=$(unescape_url "$jarUrl")
+        break
+        ;;
       esac
     done < "$BASE_DIR/.mvn/wrapper/maven-wrapper.properties"
     if [ "$MVNW_VERBOSE" = true ]; then

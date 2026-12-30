@@ -75,5 +75,23 @@ done
 # A blank inside the name must not turn an unrelated property into an override.
 printf 'wrapper Url=%s\n' "$url" > "$props"
 check fallback split-key
+# Properties.store quotes punctuation in URL values. A final '=' belongs to the URL.
+for ending in '\n' '\r\n' ''; do
+  printf '%s%b' 'wrapperUrl=file\:///offline/wrapper.jar?build\=two' "$ending" > "$props"
+  check configured stored-url
+done
+url='file:///offline/wrapper.jar?build='
+for ending in '\n' '\r\n' ''; do
+  printf 'wrapperUrl=%s%b' "$url" "$ending" > "$props"
+  check configured literal-equals
+done
+printf '%s\n' 'wrapperUrl=file\:///offline/wrapper.jar?build\=' > "$props"
+check configured stored-equals
+url='file:///offline/wrapper.jar?X=1!#end'
+printf '%s\n' 'wrapperUrl=file\:///offline/wrapper.jar?X\=1\!\#end' > "$props"
+check configured stored-punctuation
+# An escaped separator belongs to the property name, not the wrapperUrl key.
+printf '%s\n' 'wrapperUrl\=file:///other' > "$props"
+check fallback escaped-separator
 [ "$errors" = 0 ] || exit 1
 echo "PASS $total wrapper property cases"
