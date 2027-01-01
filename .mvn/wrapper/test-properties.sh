@@ -135,6 +135,17 @@ check configured stored-punctuation
 url='file:///off\line/maven2/'$dist
 printf '%s\n' 'distributionUrl=file\:///off\\line/maven2/'"$dist" > "$props"
 check configured stored-backslash
+# Each escape is decoded once: an escaped backslash before ':' stays a backslash and a colon.
+url='file:///off\:line/maven2/'$dist
+printf '%s\n' 'distributionUrl=file\:///off\\\:line/maven2/'"$dist" > "$props"
+check configured decoded-once
+url='file:///off\:line/maven2/'$dist
+printf '%s\n' 'distributionUrl=file\:///off\\:line/maven2/'"$dist" > "$props"
+check configured escaped-backslash-then-colon
+# A backslash before any other character is kept as it is.
+url='file:///off\xline/maven2/'$dist
+printf '%s\n' 'distributionUrl=file\:///off\xline/maven2/'"$dist" > "$props"
+check configured other-backslash-kept
 # An escaped separator belongs to the key, so this is not distributionUrl.
 printf '%s\n' 'distributionUrl\=file:///other/maven2/'"$dist" > "$props"
 check refused escaped-separator
@@ -149,6 +160,12 @@ if $have_sha; then
   # The checksum on a final line without a newline is still enforced.
   printf 'distributionUrl=%s\ndistributionSha256Sum=%064d' "$url" 0 > "$props"
   check checksum_refused checksum-final-wrong
+  # A padded checksum key is read too, so a wrong padded checksum is refused.
+  for ending in lf crlf none; do
+    e=$(ending_bytes "$ending")
+    printf 'distributionUrl=%s\n  distributionSha256Sum = %064d%b' "$url" 0 "$e" > "$props"
+    check checksum_refused "checksum-padded-wrong-$ending"
+  done
 else
   echo "SKIP checksum cases: no sha256sum" >&2
 fi

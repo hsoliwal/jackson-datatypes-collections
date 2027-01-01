@@ -12,8 +12,10 @@ select another interpreter, for example `sh .mvn/wrapper/test-properties.sh bash
 
 The test uses a temporary project and local stand-ins for wget, unzip and the
 downloaded `mvn`. It checks LF, CRLF and a final property without a newline, duplicate
-keys, a missing or empty file, checksum use and refusal, and argument forwarding.
-No Maven distribution or network connection is needed. The checksum cases need
+keys, a file without `distributionUrl` and an empty file, and argument forwarding. It
+also checks that a right checksum is accepted and a wrong one refused, including on a
+final line without a newline and with a padded key. A missing properties file is not
+tested. No Maven distribution or network connection is needed. The checksum cases need
 `sha256sum` and are skipped with a message when it is not installed.
 
 ## Spaces around the equals sign
@@ -30,8 +32,9 @@ The wrapper keeps its version and its handling of duplicate keys.
 
 `java.util.Properties.store` escapes punctuation in a value. The launcher
 accepts the escaped form `distributionUrl=https\://repo.maven.apache.org/...` as well
-as the plain form, and decodes `\:`, `\=`, `\!`, `\#` and `\\`. Any other backslash
-is kept as it is. This follows the URL behavior described in
+as the plain form, and decodes `\:`, `\=`, `\!`, `\#` and `\\`, each once, so `\\:`
+becomes `\:`. Any other backslash is kept as it is. A final `=` of a value is kept too,
+but a valid `distributionUrl` ends in `-bin.zip`, so no test can observe it. This follows the URL behavior described in
 [Apache Maven Wrapper #504](https://github.com/apache/maven-wrapper/pull/504).
 Use single-line properties with an equals sign. Unicode escapes and line
 continuations are outside this test.

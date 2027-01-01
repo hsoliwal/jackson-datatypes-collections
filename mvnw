@@ -107,17 +107,19 @@ trim() {
 
 # Decode the punctuation that java.util.Properties.store escapes in a value.
 # Each escape is used once, so a literal backslash cannot start another escape.
+# The backslash is held in a variable and quoted in every pattern, so it is always literal.
 unescape_value() {
   rest=$1
-  while [ "${rest#*\\}" != "$rest" ]; do
-    printf '%s' "${rest%%\\*}"
-    rest=${rest#*\\}
+  bs='\'
+  while [ "${rest#*"$bs"}" != "$rest" ]; do
+    printf '%s' "${rest%%"$bs"*}"
+    rest=${rest#*"$bs"}
     case "$rest" in
-    ':'* | '='* | '!'* | '#'* | '\'*)
+    ':'* | '='* | '!'* | '#'* | "$bs"*)
       printf '%s' "${rest%"${rest#?}"}"
       rest=${rest#?}
       ;;
-    *) printf '%s' '\' ;;
+    *) printf '%s' "$bs" ;;
     esac
   done
   printf '%s' "$rest"
