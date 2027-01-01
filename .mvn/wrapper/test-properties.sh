@@ -80,6 +80,12 @@ refused() {
     grep -q 'cannot read distributionUrl property' "$dir/out"
 }
 
+# An invalid URL is refused before any download, and the message shows the value as read.
+invalid_url() {
+  ! wrapper && [ ! -f "$dir/seen" ] && [ ! -f "$dir/launched" ] &&
+    grep -qF "but found '$url'" "$dir/out"
+}
+
 # The distribution was fetched but its checksum did not match: mvn is not started.
 checksum_refused() {
   ! wrapper && [ -f "$dir/seen" ] && [ ! -f "$dir/launched" ] &&
@@ -135,10 +141,12 @@ check configured stored-punctuation
 url='file:///off\line/maven2/'$dist
 printf '%s\n' 'distributionUrl=file\:///off\\line/maven2/'"$dist" > "$props"
 check configured stored-backslash
-# Each escape is decoded once: an escaped backslash before ':' stays a backslash and a colon.
+# Each escape is decoded once: '\\\:' is an escaped backslash and an escaped colon, so '\:'.
 url='file:///off\:line/maven2/'$dist
 printf '%s\n' 'distributionUrl=file\:///off\\\:line/maven2/'"$dist" > "$props"
 check configured decoded-once
+# '\\:' is an escaped backslash and a plain colon, also '\:'. Decoding every '\\' in a first
+# pass and '\:' in a second would give ':' here.
 url='file:///off\:line/maven2/'$dist
 printf '%s\n' 'distributionUrl=file\:///off\\:line/maven2/'"$dist" > "$props"
 check configured escaped-backslash-then-colon
@@ -146,6 +154,11 @@ check configured escaped-backslash-then-colon
 url='file:///off\xline/maven2/'$dist
 printf '%s\n' 'distributionUrl=file\:///off\xline/maven2/'"$dist" > "$props"
 check configured other-backslash-kept
+# A final '=' belongs to the value, as with java.util.Properties. This URL is then not a
+# distribution, and the refusal shows the value with its '='.
+url='file:///offline/maven2/x.txt?y='
+printf 'distributionUrl=%s\n' "$url" > "$props"
+check invalid_url trailing-equals
 # An escaped separator belongs to the key, so this is not distributionUrl.
 printf '%s\n' 'distributionUrl\=file:///other/maven2/'"$dist" > "$props"
 check refused escaped-separator

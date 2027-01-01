@@ -34,7 +34,9 @@ The wrapper keeps its version and its handling of duplicate keys.
 accepts the escaped form `distributionUrl=https\://repo.maven.apache.org/...` as well
 as the plain form, and decodes `\:`, `\=`, `\!`, `\#` and `\\`, each once, so `\\:`
 becomes `\:`. Any other backslash is kept as it is. A final `=` of a value is kept too,
-but a valid `distributionUrl` ends in `-bin.zip`, so no test can observe it. This follows the URL behavior described in
+as with `java.util.Properties`. The launcher cannot use such a URL, so it refuses it; the
+refusal message shows the value as read, with its `=`, and the test checks that message.
+This follows the URL behavior described in
 [Apache Maven Wrapper #504](https://github.com/apache/maven-wrapper/pull/504).
 Use single-line properties with an equals sign. Unicode escapes and line
 continuations are outside this test.
